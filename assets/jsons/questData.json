@@ -60,7 +60,7 @@
       },
       {
         "location": "hub",
-        "condition": { "type": "clearSection", "target": "war" },
+        "condition": { "type": "clearSection", "target": "strategy" },
         "pendingDialogue": {
           "entry": "start",
           "nodes": [
@@ -68,8 +68,8 @@
               "id": "start",
               "lines": [
                 "I've moved my records here. Safer.",
-                "There's something I need from the war section — a commander's seal.",
-                "Clear it and bring proof."
+                "There's something I need from the strategy section — a commander's seal.",
+                "Defeat the commander. Come back when it's done."
               ],
               "choices": [
                 { "text": "I'll do it.", "next": "leave" },

@@ -9,5 +9,7 @@ public enum GameState {
     NEUTRAL,
     BOARD_STATE_CHANGED,
     MATCH_WON,
+    MATCH_LOST,
     GO_TO_KING_SELECTION,
+    ARMY_ASSEMBLY,
 }

@@ -30,12 +30,14 @@ public abstract class Board {
     protected ArrayList<Move> validMoves;
 
     protected Boolean whiteToMove = false;
+    protected Player player;
     protected Player botPlayer;
     protected TurnCondition turnCondition = null;
 
     public Board(int boardX, int boardY, Player player, Player opponent){
         this.boardX = boardX;
         this.boardY = boardY;
+        this.player = player;
         for(int c=0; c < boardX; c ++){
             ArrayList<Tile> col = new ArrayList();
             for(int r =0; r < boardY; r++){
@@ -138,6 +140,7 @@ public abstract class Board {
     public ArrayList<Piece> getPieces() {
         return pieces;
     }
+    public Player getPlayer() { return player; }
     public Player getBotPlayer(){
         return botPlayer;
     }
@@ -180,6 +183,7 @@ public abstract class Board {
         }
         whiteToMove = postExecuteWhite;
         move.undo();
+        whiteToMove = preMoveWhite;
         return isKingChecked;
     }
 

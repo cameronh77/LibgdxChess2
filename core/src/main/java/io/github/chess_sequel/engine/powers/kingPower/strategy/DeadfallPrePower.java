@@ -2,7 +2,7 @@ package io.github.chess_sequel.engine.powers.kingPower.strategy;
 
 import io.github.chess_sequel.engine.location.board.AlterLayoutBoard;
 import io.github.chess_sequel.engine.pieces.Piece;
-import io.github.chess_sequel.engine.pieces.war.strategy.TrapPawn;
+import io.github.chess_sequel.engine.pieces.war.strategy.oldstrategy.TrapPawn;
 import io.github.chess_sequel.engine.powers.kingPower.PreKingPower;
 
 /**

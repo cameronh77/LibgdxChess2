@@ -25,6 +25,7 @@ public class BoardEvaluator {
     public static int evaluatePosition(Board board) {
         int posVal = 0;
         for (Piece piece : board.getPieces()) {
+            if (piece.getPieceType() == null) continue;
             int material;
             switch (piece.getPieceType()) {
                 case KING:   material = kingVal;   break;

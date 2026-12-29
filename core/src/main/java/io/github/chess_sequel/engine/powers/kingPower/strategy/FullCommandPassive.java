@@ -6,7 +6,7 @@ import io.github.chess_sequel.engine.moves.Move;
 import io.github.chess_sequel.engine.moves.TrapMove;
 import io.github.chess_sequel.engine.pieces.Piece;
 import io.github.chess_sequel.engine.pieces.PieceType;
-import io.github.chess_sequel.engine.pieces.war.strategy.Commander;
+import io.github.chess_sequel.engine.pieces.war.strategy.oldstrategy.Commander;
 import io.github.chess_sequel.engine.powers.kingPower.PassiveKingPower;
 
 import java.util.ArrayList;

@@ -6,7 +6,7 @@ import io.github.chess_sequel.engine.auras.TrapTriggerListener;
 import io.github.chess_sequel.engine.location.board.Board;
 import io.github.chess_sequel.engine.moves.Move;
 import io.github.chess_sequel.engine.pieces.Piece;
-import io.github.chess_sequel.engine.pieces.war.strategy.TrapPawn;
+import io.github.chess_sequel.engine.pieces.war.strategy.oldstrategy.TrapPawn;
 import io.github.chess_sequel.engine.powers.kingPower.PassiveKingPower;
 
 import java.util.ArrayDeque;

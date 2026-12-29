@@ -42,6 +42,16 @@ public abstract class Piece {
     public List<PassiveKingPower> getPassivePowers()    { return passivePowers; }
     public List<PreKingPower>     getPreGamePowers()    { return preGamePowers; }
 
+    public void removeActivePower(ActiveKingPower power) {
+        activePowers.remove(power);
+        benchActivePowers.remove(power);
+    }
+
+    public void switchTeam() {
+        isBlack = !isBlack;
+        filePath = "pieces/" + chessClass.getType() + "/" + (isBlack ? "black" : "white") + "-" + name + ".png";
+    }
+
     public void swapChosen(int i, int j) {
         if (i == j || i >= activePowers.size() || j >= activePowers.size()) return;
         ActiveKingPower tmp = activePowers.get(i);
@@ -63,6 +73,10 @@ public abstract class Piece {
 
     public boolean isBlack() {
         return isBlack;
+    }
+
+    public void setIsBlack(boolean isBlack) {
+        this.isBlack = isBlack;
     }
 
     protected int col, row; // 0-7
@@ -227,6 +241,7 @@ public abstract class Piece {
     public void onStart(Board board){
         this.activeBoard = board;
         for (PassiveKingPower power : passivePowers) board.addAura(power);
+        for (PreKingPower power : preGamePowers) power.onMatchStart(board, this);
     }
 
     /** Returns a move to execute automatically at the start of this piece's turn, or null if none. */

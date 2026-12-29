@@ -39,7 +39,7 @@ public class BlueBookcase extends Interactable {
         List<ShopEffect> offers = KingPowerFactory.generateOrbOffers(
             KingPowerFactory.OrbType.MAP,
             player.getKing(),
-            player.getPlayerClass(),
+            player.getPlayerFaction(),
             gameRun.getCurrentMap()
         );
         if (!offers.isEmpty()) {

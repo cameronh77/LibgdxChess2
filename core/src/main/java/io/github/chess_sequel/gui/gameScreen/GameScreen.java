@@ -51,6 +51,7 @@ public class GameScreen implements Screen {
     private RightPanel rightPanel;
     private BottomPanel bottomPanel;
     private WinOverlay winOverlay;
+    private LossOverlay lossOverlay;
     private MapOverlay mapOverlay;
     private PowerLoadoutOverlay powerLoadoutOverlay;
 
@@ -97,8 +98,15 @@ public class GameScreen implements Screen {
         if (gameRunInstance.getGameState() == GameState.GO_TO_KING_SELECTION) {
             game.setScreen(new KingSelectionScreen(game));
             return;
+        } else if (gameRunInstance.getGameState() == GameState.ARMY_ASSEMBLY) {
+            gameRunInstance.setGameState(GameState.NEUTRAL);
+            game.setScreen(new ArmyAssemblyScreen(game, gameRunInstance, this));
+            return;
         } else if (gameRunInstance.getGameState() == GameState.MATCH_WON) {
             showWinOverlay();
+            gameRunInstance.setGameState(GameState.NEUTRAL);
+        } else if (gameRunInstance.getGameState() == GameState.MATCH_LOST) {
+            showLossOverlay();
             gameRunInstance.setGameState(GameState.NEUTRAL);
         } else if (gameRunInstance.getGameState() == GameState.BOARD_STATE_CHANGED) {
             Board current = gameRunInstance.getCurrentBoard();
@@ -239,6 +247,24 @@ public class GameScreen implements Screen {
         uiStage.addActor(winOverlay);
     }
 
+    private void showLossOverlay() {
+        lossOverlay = new LossOverlay(game, this::dismissLossOverlay);
+        uiStage.addActor(lossOverlay);
+    }
+
+    private void dismissLossOverlay() {
+        if (lossOverlay != null) { lossOverlay.remove(); lossOverlay = null; }
+        gameRunInstance.onPlayerKingCaptured();
+        clearPieceTooltip();
+        Board current = gameRunInstance.getCurrentBoard();
+        boardActor.setSize(board.getPixelWidth(), board.getPixelHeight());
+        centerContainer.invalidateHierarchy();
+        leftPanel.refresh(current);
+        rightPanel.refresh(current);
+        bottomPanel.refresh(current);
+        refreshBanner();
+    }
+
     private void dismissWinOverlay() {
         Rewards rewards = gameRunInstance.consumePendingRewards();
         if (rewards != null) {
@@ -258,7 +284,12 @@ public class GameScreen implements Screen {
         refreshBanner();
     }
 
-    @Override public void show() {}
+    @Override public void show() {
+        InputMultiplexer mux = new InputMultiplexer();
+        mux.addProcessor(uiStage);
+        mux.addProcessor(input);
+        Gdx.input.setInputProcessor(mux);
+    }
     @Override public void resize(int width, int height) { uiStage.getViewport().update(width, height, true); }
     @Override public void pause() {}
     @Override public void resume() {}

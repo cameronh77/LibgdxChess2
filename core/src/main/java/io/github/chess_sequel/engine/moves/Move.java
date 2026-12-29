@@ -78,15 +78,8 @@ public class Move {
             board.setWhiteToMove(!board.getWhiteToMove());
         }
 
-        if(capturedPiece != null){
-            capturedPiece.onCapture(movingPiece);
-        }
-
-        for (Aura aura : new ArrayList<>(board.getBoardAuras())) {
-            aura.onLand(movingPiece, newX, newY, board);
-        }
-
-        // Update Blood Frenzy condition
+        // Update Blood Frenzy condition before onCapture/onLand so that pieces and auras can set
+        // TurnCondition without it being immediately cleared by this cleanup block
         if (frenzyCapture) {
             TurnCondition c = board.getTurnCondition();
             if (c == null || c.frenzySide != movingPiece.isBlack()) {
@@ -95,6 +88,14 @@ public class Move {
             board.setTurnCondition(c.withActor(movingPiece));
         } else if (board.getTurnCondition() != null && board.getTurnCondition().frenzySide == movingPiece.isBlack()) {
             board.setTurnCondition(null);
+        }
+
+        if(capturedPiece != null){
+            capturedPiece.onCapture(movingPiece);
+        }
+
+        for (Aura aura : new ArrayList<>(board.getBoardAuras())) {
+            aura.onLand(movingPiece, newX, newY, board);
         }
 
         board.tick();
@@ -178,4 +179,7 @@ public class Move {
 
     /** Returns true if this move ends the current player's turn. Override to return false for free actions. */
     public boolean endsTurn() { return true; }
+
+    /** Returns true if this move requires the player to click a board tile to confirm. Override to return false for self-targeting moves that should auto-execute. */
+    public boolean requiresSelection() { return true; }
 }

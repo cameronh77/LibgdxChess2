@@ -10,13 +10,19 @@ public class SaveManager {
 
     public static PersistentData load() {
         FileHandle file = Gdx.files.local(FILE);
-        if (!file.exists()) return new PersistentData();
-        try {
-            return new Json().fromJson(PersistentData.class, file);
-        } catch (Exception e) {
-            Gdx.app.error("SaveManager", "Failed to load save, starting fresh: " + e.getMessage());
-            return new PersistentData();
+        PersistentData data;
+        if (!file.exists()) {
+            data = new PersistentData();
+        } else {
+            try {
+                data = new Json().fromJson(PersistentData.class, file);
+            } catch (Exception e) {
+                Gdx.app.error("SaveManager", "Failed to load save, starting fresh: " + e.getMessage());
+                data = new PersistentData();
+            }
         }
+        data.ensureDefaults();
+        return data;
     }
 
     public static void save(PersistentData data) {

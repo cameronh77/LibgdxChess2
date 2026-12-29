@@ -8,8 +8,9 @@ import io.github.chess_sequel.engine.map.behaviour.MapBehaviour;
 import io.github.chess_sequel.engine.player.BotPlayer;
 
 /**
- * Map interactable representing an enemy (or neutral NPC) piece. Approaching triggers
- * dialogue or combat. On defeat, behaviour is controlled by {@code defeatBehaviour}:
+ * Map interactable representing an NPC piece. Approaching triggers dialogue or combat.
+ * Hostile NPCs require a {@link BotPlayer}; friendly NPCs (botPlayer=null, hostile=false)
+ * only open dialogue. On defeat, behaviour is controlled by {@code defeatBehaviour}:
  *   "remove"   — disappears immediately when you return to the map after winning.
  *   "dialogue" — stays until approached; plays defeatDialogue then disappears.
  *   "stay"     — becomes passable; you can walk through the tile.
@@ -18,7 +19,7 @@ public class NPCPiece extends Interactable {
 
     private boolean hostile = true;
 
-    private final GameRun gameRun;
+    protected final GameRun gameRun;
     private final BotPlayer botPlayer;
     private final Dialogue dialogue;
     private String entryNode;
@@ -44,6 +45,21 @@ public class NPCPiece extends Interactable {
         this.filePath = botPlayer.getLeadPiece().getFilePath();
     }
 
+    /** Friendly NPC constructor — no combat, no bot player. Subclasses override {@link #interaction()}. */
+    public NPCPiece(GameRun gameRun, int col, int row, String filePath) {
+        this.botPlayer = null;
+        this.hostile = false;
+        this.gameRun = gameRun;
+        this.col = col;
+        this.row = row;
+        this.dialogue = null;
+        this.entryNode = null;
+        this.npcId = null;
+        this.defeatBehaviour = "remove";
+        this.defeatDialogue = null;
+        this.filePath = filePath;
+    }
+
     public int getCol() { return col; }
     public int getRow() { return row; }
     public void setCol(int col) { this.col = col; }
@@ -51,10 +67,12 @@ public class NPCPiece extends Interactable {
 
     public BotPlayer getBotPlayer() { return botPlayer; }
     public String getDefeatBehaviour() { return defeatBehaviour; }
+    public String getNpcId() { return npcId; }
 
     public void setBehaviour(MapBehaviour behaviour) { this.behaviour = behaviour; }
 
     public void onTick(MapBoard board) {
+        if (botPlayer == null) return;
         if (botPlayer.getDefeated()) {
             behaviour = null;
             return;
@@ -74,7 +92,7 @@ public class NPCPiece extends Interactable {
     /** True only for a defeated "stay" NPC — all others block movement. */
     @Override
     public boolean isPassable() {
-        return botPlayer.getDefeated() && "stay".equals(defeatBehaviour);
+        return botPlayer != null && botPlayer.getDefeated() && "stay".equals(defeatBehaviour);
     }
 
     public void removeFromMap(Board board) {
@@ -89,21 +107,22 @@ public class NPCPiece extends Interactable {
 
     /** Returns true if this NPC should be swept from the map immediately after combat. */
     public boolean shouldRemoveOnDefeat() {
-        return botPlayer.getDefeated() && "remove".equals(defeatBehaviour);
+        return botPlayer != null && botPlayer.getDefeated() && "remove".equals(defeatBehaviour);
     }
 
     @Override
     public void interaction() {
-        if (botPlayer.getDefeated()) {
+        if (botPlayer != null && botPlayer.getDefeated()) {
             if (npcId != null) gameRun.flagConditionMet("defeat", npcId);
             if ("dialogue".equals(defeatBehaviour) && defeatDialogue != null) {
                 gameRun.startDialogue(defeatDialogue, defeatDialogue.entry, this);
             }
             return;
         }
+        if (npcId != null) gameRun.flagConditionMet("talkTo", npcId);
         if (dialogue != null && entryNode != null) {
             gameRun.startDialogue(dialogue, entryNode, this);
-        } else if (hostile) {
+        } else if (hostile && botPlayer != null) {
             gameRun.addMatchBoard(botPlayer);
         }
     }

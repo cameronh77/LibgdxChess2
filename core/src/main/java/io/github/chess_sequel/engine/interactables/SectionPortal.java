@@ -18,6 +18,6 @@ public class SectionPortal extends Interactable {
 
     @Override
     public void interaction() {
-        gameRun.enterSection(sectionId);
+        gameRun.openArmyAssembly(sectionId);
     }
 }

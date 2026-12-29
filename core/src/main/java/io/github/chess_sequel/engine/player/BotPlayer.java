@@ -105,6 +105,7 @@ public class BotPlayer extends Player{
             boolean turnFlipped = board.getWhiteToMove() != wasWhiteToMove;
             int moveVal = minimax(board, depth - 1, Integer.MIN_VALUE, Integer.MAX_VALUE, !turnFlipped);
             move.undo();
+            board.setWhiteToMove(wasWhiteToMove);
 
             if (moveVal > bestValue) {
                 bestValue = moveVal;
@@ -145,6 +146,7 @@ public class BotPlayer extends Player{
                 boolean turnFlipped = board.getWhiteToMove() != wasWhiteToMove;
                 int eval = minimax(board, depth - 1, alpha, beta, turnFlipped ? !maximizingPlayer : maximizingPlayer);
                 move.undo();
+                board.setWhiteToMove(wasWhiteToMove);
 
                 maxEval = Math.max(maxEval, eval);
                 alpha = Math.max(alpha, eval);
@@ -176,6 +178,7 @@ public class BotPlayer extends Player{
                 boolean turnFlipped = board.getWhiteToMove() != wasWhiteToMove;
                 int eval = minimax(board, depth - 1, alpha, beta, turnFlipped ? !maximizingPlayer : maximizingPlayer);
                 move.undo();
+                board.setWhiteToMove(wasWhiteToMove);
 
                 minEval = Math.min(minEval, eval);
                 beta = Math.min(beta, eval);

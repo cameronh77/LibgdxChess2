@@ -1,5 +1,5 @@
 {
-selectedKingIndex: 2
+selectedKingIndex: 3
 selectedPresetIndex: 0
 clearedSections: []
 defeatedEnemies: [
@@ -8,7 +8,29 @@ defeatedEnemies: [
 	strategy-patrol
 	strategy-captain
 ]
-visitedLocations: []
+visitedLocations: [
+	talkTo:library-keeper
+	talkTo:strategy-commander
+	talkTo:strategy-grunt
+	talkTo:strategy-captain
+	talkTo:strategy-patrol
+]
 unlocks: []
-npcStates: {}
+npcStates: {
+	library-keeper: {
+		step: 1
+		rewardClaimed: true
+	}
+}
+recruitedPieceIds: [
+	classic-pawn
+	scroll-pawn
+	scribe
+	scholar
+	docent
+	atlas
+]
+runsCompleted: 4
+activeBuilderTaskId: null
+builderTaskRunsRemaining: 0
 }

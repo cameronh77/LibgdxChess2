@@ -3,7 +3,7 @@ package io.github.chess_sequel.engine.moves;
 import io.github.chess_sequel.engine.auras.ProphetPathAura;
 import io.github.chess_sequel.engine.location.board.Board;
 import io.github.chess_sequel.engine.location.board.MatchBoard;
-import io.github.chess_sequel.engine.pieces.war.strategy.ProphetBishop;
+import io.github.chess_sequel.engine.pieces.war.strategy.oldstrategy.ProphetBishop;
 
 /**
  * One planning step queued on a {@link ProphetBishop}. Does not move the bishop —

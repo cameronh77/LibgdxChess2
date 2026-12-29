@@ -53,18 +53,31 @@ public class BoardInput extends InputAdapter {
         this.boardActor = boardActor;
     }
 
-    /** Enters power-targeting mode: clears any selected piece and generates the power's candidate moves, filtered for check. */
+    /** Enters power-targeting mode: clears any selected piece and generates the power's candidate moves, filtered for check. Moves that don't require selection are auto-executed immediately. */
     public void selectPower(ActiveKingPower power) {
         gameRun.getCurrentBoard().setSelectedPiece(null);
         gameRun.getCurrentBoard().resetValidMoves();
-        this.selectedPower = power;
         Board board = gameRun.getCurrentBoard();
         ArrayList<Move> raw = power.generateMoves(board);
         ArrayList<Move> safe = new ArrayList<>();
         for (Move m : raw) {
             if (!board.checkEvaluator(m)) safe.add(m);
         }
-        this.pendingPowerMoves = safe;
+
+        boolean anyRequiresSelection = false;
+        for (Move m : safe) {
+            if (m.requiresSelection()) { anyRequiresSelection = true; break; }
+        }
+
+        if (!anyRequiresSelection) {
+            for (Move m : safe) {
+                executePowerMove(m, board);
+            }
+            gameRun.setGameState(GameState.BOARD_STATE_CHANGED);
+        } else {
+            this.selectedPower = power;
+            this.pendingPowerMoves = safe;
+        }
     }
 
     public void cancelPower() {
@@ -175,25 +188,7 @@ public class BoardInput extends InputAdapter {
                 int col = (int) mouse.x / board.TILE_SIZE;
                 for (Move move : pendingPowerMoves) {
                     if (move.getNewX() == col && move.getNewY() == row) {
-                        Board boardAtPower = gameRun.getCurrentBoard();
-                        move.execute();
-                        if (boardAtPower instanceof MatchBoard) {
-                            TurnCondition powerCondition = boardAtPower.getTurnCondition();
-                            boolean powerFrenzyHasMoves = powerCondition != null && boardAtPower.hasFrenzyEligibleMoves();
-                            if (powerCondition != null && !powerFrenzyHasMoves) {
-                                boardAtPower.setTurnCondition(null);
-                                boardAtPower.setWhiteToMove(!boardAtPower.getWhiteToMove());
-                            }
-                            if (move.endsTurn() && !powerFrenzyHasMoves) {
-                                if (move.getCapturedPiece() != null && move.getCapturedPiece() == boardAtPower.getBotPlayer().getLeadPiece()) {
-                                    ((BotPlayer) boardAtPower.getBotPlayer()).onLeaderCaptured(boardAtPower);
-                                } else {
-                                    boardAtPower.getBotPlayer().takeTurn(boardAtPower);
-                                    resolveStartOfTurnMoves((MatchBoard) boardAtPower);
-                                    checkIndirectLeaderCapture(boardAtPower);
-                                }
-                            }
-                        }
+                        executePowerMove(move, gameRun.getCurrentBoard());
                         if (gameRun.getGameState() != GameState.MATCH_WON) {
                             gameRun.setGameState(GameState.BOARD_STATE_CHANGED);
                         }
@@ -257,9 +252,11 @@ public class BoardInput extends InputAdapter {
                             if (move.getCapturedPiece() != null && move.getCapturedPiece() == boardAtMove.getBotPlayer().getLeadPiece()) {
                                 ((BotPlayer) boardAtMove.getBotPlayer()).onLeaderCaptured(boardAtMove);
                             } else {
+                                resolveEndOfTurnEffects((MatchBoard) boardAtMove, move.getMovingPiece().isBlack());
                                 boardAtMove.getBotPlayer().takeTurn(boardAtMove);
                                 resolveStartOfTurnMoves((MatchBoard) boardAtMove);
                                 checkIndirectLeaderCapture(boardAtMove);
+                                checkPlayerKingCapture(boardAtMove);
                             }
                         }
                     }
@@ -267,7 +264,9 @@ public class BoardInput extends InputAdapter {
                         if(boardAtMove.getTiles().get(move.getNewX()).get(move.getNewY()).getInteractable() != null){
                             boardAtMove.getTiles().get(move.getNewX()).get(move.getNewY()).getInteractable().interaction();
                         }
-                        gameRun.setGameState(GameState.BOARD_STATE_CHANGED);
+                        if (gameRun.getGameState() == GameState.NEUTRAL) {
+                            gameRun.setGameState(GameState.BOARD_STATE_CHANGED);
+                        }
                     }
                     executed = true;
                     break;
@@ -332,7 +331,9 @@ public class BoardInput extends InputAdapter {
                 if (current.getTiles().get(targetCol).get(targetRow).getInteractable() != null) {
                     current.getTiles().get(targetCol).get(targetRow).getInteractable().interaction();
                 }
-                gameRun.setGameState(GameState.BOARD_STATE_CHANGED);
+                if (gameRun.getGameState() == GameState.NEUTRAL) {
+                    gameRun.setGameState(GameState.BOARD_STATE_CHANGED);
+                }
                 return true;
             }
         }
@@ -374,6 +375,47 @@ public class BoardInput extends InputAdapter {
         Piece leader = matchBoard.getBotPlayer().getLeadPiece();
         if (leader != null && !matchBoard.getPieces().contains(leader)) {
             ((BotPlayer) matchBoard.getBotPlayer()).onLeaderCaptured(matchBoard);
+        }
+    }
+
+    private void checkPlayerKingCapture(Board matchBoard) {
+        if (gameRun.getGameState() == GameState.MATCH_WON) return;
+        if (gameRun.getGameState() == GameState.MATCH_LOST) return;
+        Piece playerKing = gameRun.getPlayer().getLeadPiece();
+        if (playerKing != null && !matchBoard.getPieces().contains(playerKing)) {
+            gameRun.setGameState(GameState.MATCH_LOST);
+        }
+    }
+
+    private void executePowerMove(Move move, Board boardAtPower) {
+        move.execute();
+        if (boardAtPower instanceof MatchBoard) {
+            TurnCondition powerCondition = boardAtPower.getTurnCondition();
+            boolean powerFrenzyHasMoves = powerCondition != null && boardAtPower.hasFrenzyEligibleMoves();
+            if (powerCondition != null && !powerFrenzyHasMoves) {
+                boardAtPower.setTurnCondition(null);
+                boardAtPower.setWhiteToMove(!boardAtPower.getWhiteToMove());
+            }
+            if (move.endsTurn() && !powerFrenzyHasMoves) {
+                if (move.getCapturedPiece() != null && move.getCapturedPiece() == boardAtPower.getBotPlayer().getLeadPiece()) {
+                    ((BotPlayer) boardAtPower.getBotPlayer()).onLeaderCaptured(boardAtPower);
+                } else {
+                    resolveEndOfTurnEffects((MatchBoard) boardAtPower, move.getMovingPiece().isBlack());
+                    boardAtPower.getBotPlayer().takeTurn(boardAtPower);
+                    resolveStartOfTurnMoves((MatchBoard) boardAtPower);
+                    checkIndirectLeaderCapture(boardAtPower);
+                    checkPlayerKingCapture(boardAtPower);
+                }
+            }
+        }
+    }
+
+    private void resolveEndOfTurnEffects(MatchBoard matchBoard, boolean playerIsBlack) {
+        for (io.github.chess_sequel.engine.pieces.Piece p : new java.util.ArrayList<>(matchBoard.getPieces())) {
+            if (p.isBlack() != playerIsBlack) continue;
+            for (io.github.chess_sequel.engine.powers.kingPower.PassiveKingPower power : p.getPassivePowers()) {
+                power.onTurnEnd(matchBoard);
+            }
         }
     }
 

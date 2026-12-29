@@ -3,7 +3,7 @@ package io.github.chess_sequel.engine.powers.kingPower.strategy;
 import io.github.chess_sequel.engine.location.board.Board;
 import io.github.chess_sequel.engine.moves.Move;
 import io.github.chess_sequel.engine.pieces.Piece;
-import io.github.chess_sequel.engine.pieces.war.strategy.Rampart;
+import io.github.chess_sequel.engine.pieces.war.strategy.oldstrategy.Rampart;
 import io.github.chess_sequel.engine.powers.kingPower.PassiveKingPower;
 
 import java.util.ArrayList;

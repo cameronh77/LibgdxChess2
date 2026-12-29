@@ -16,6 +16,22 @@ public class PersistentData {
     public ArrayList<String> unlocks          = new ArrayList<>();
     public HashMap<String, NpcQuestState> npcStates = new HashMap<>();
 
+    // Hub roster — piece IDs of pieces that have joined the hub
+    public ArrayList<String> recruitedPieceIds = new ArrayList<>();
+
+    // Builder NPC state
+    public int runsCompleted = 0;
+    public String activeBuilderTaskId = null;
+    public int builderTaskRunsRemaining = 0;
+
+    public void ensureDefaults() {
+        if (!recruitedPieceIds.contains("classic-pawn")) recruitedPieceIds.add(0, "classic-pawn");
+        // Strategy (Archives) pieces — always unlocked for testing
+        for (String id : new String[]{"scroll-pawn", "scribe", "scholar", "docent", "atlas"}) {
+            if (!recruitedPieceIds.contains(id)) recruitedPieceIds.add(id);
+        }
+    }
+
     public boolean hasClearedSection(String id)  { return clearedSections.contains(id); }
     public boolean hasDefeated(String id)         { return defeatedEnemies.contains(id); }
     public boolean hasVisited(String id)          { return visitedLocations.contains(id); }

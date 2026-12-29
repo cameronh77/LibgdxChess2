@@ -2,7 +2,7 @@ package io.github.chess_sequel.engine.moves;
 
 import io.github.chess_sequel.engine.auras.TelegraphAura;
 import io.github.chess_sequel.engine.location.board.Board;
-import io.github.chess_sequel.engine.pieces.war.strategy.StrategyQueen;
+import io.github.chess_sequel.engine.pieces.war.strategy.oldstrategy.StrategyQueen;
 
 /**
  * Telegraph-mode second phase: the {@link StrategyQueen} moves to the previously telegraphed

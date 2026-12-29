@@ -4,7 +4,7 @@ import io.github.chess_sequel.engine.auras.TelegraphAura;
 import io.github.chess_sequel.engine.location.board.Board;
 import io.github.chess_sequel.engine.location.board.MatchBoard;
 import io.github.chess_sequel.engine.pieces.Piece;
-import io.github.chess_sequel.engine.pieces.war.strategy.StrategyQueen;
+import io.github.chess_sequel.engine.pieces.war.strategy.oldstrategy.StrategyQueen;
 
 /**
  * Telegraph-mode first phase: the {@link StrategyQueen} selects a destination without moving.

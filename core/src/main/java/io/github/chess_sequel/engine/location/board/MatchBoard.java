@@ -15,7 +15,11 @@ import java.util.ArrayList;
  */
 public class MatchBoard extends Board{
 
+    private int scrollsCollectedThisBattle = 0;
 
+    public int getScrollsCollected() { return scrollsCollectedThisBattle; }
+    public void incrementScrollsCollected() { scrollsCollectedThisBattle++; }
+    public void decrementScrollsCollected() { scrollsCollectedThisBattle--; }
 
 
 
@@ -31,7 +35,7 @@ public class MatchBoard extends Board{
             addToBoard(piece);
         }
 
-        for(Piece piece: pieces){
+        for(Piece piece: new ArrayList<>(pieces)){
             piece.onStart(this);
         }
     }

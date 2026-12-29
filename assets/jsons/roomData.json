@@ -37,8 +37,8 @@
         "enemyId": "strategy-grunt",
         "fixed": true,
         "enemyLayout": [
-          { "piece": "goblin-pawn", "x": 1, "y": 7 },
-          { "piece": "goblin-pawn", "x": 5, "y": 7 }
+          { "piece": "scroll-pawn", "x": 1, "y": 7 },
+          { "piece": "scroll-pawn", "x": 5, "y": 7 }
         ],
         "dialogue": {
           "entry": "start",
@@ -59,8 +59,8 @@
         "enemyId": "strategy-patrol",
         "fixed": true,
         "enemyLayout": [
-          { "piece": "goblin-drill", "x": 3, "y": 7 },
-          { "piece": "goblin-pawn",  "x": 0, "y": 6 }
+          { "piece": "scribe",      "x": 3, "y": 7 },
+          { "piece": "scroll-pawn", "x": 0, "y": 6 }
         ],
         "dialogue": {
           "entry": "start",
@@ -81,9 +81,9 @@
         "enemyId": "strategy-captain",
         "fixed": true,
         "enemyLayout": [
-          { "piece": "toll-gate",   "x": 4, "y": 7 },
-          { "piece": "goblin-pawn", "x": 1, "y": 6 },
-          { "piece": "goblin-pawn", "x": 6, "y": 6 }
+          { "piece": "docent",      "x": 4, "y": 7 },
+          { "piece": "scroll-pawn", "x": 1, "y": 6 },
+          { "piece": "scroll-pawn", "x": 6, "y": 6 }
         ],
         "dialogue": {
           "entry": "start",
@@ -167,11 +167,12 @@
         "enemyId": "strategy-commander",
         "fixed": true,
         "enemyLayout": [
-          { "piece": "goblin-queen", "x": 4, "y": 7 },
-          { "piece": "goblin-drill", "x": 2, "y": 7 },
-          { "piece": "goblin-pawn",  "x": 0, "y": 6 },
-          { "piece": "goblin-pawn",  "x": 3, "y": 6 },
-          { "piece": "goblin-pawn",  "x": 6, "y": 6 }
+          { "piece": "strategy-king", "x": 6, "y": 7 },
+          { "piece": "atlas",         "x": 4, "y": 7 },
+          { "piece": "scholar",       "x": 2, "y": 7 },
+          { "piece": "scribe",        "x": 1, "y": 6 },
+          { "piece": "scroll-pawn",   "x": 3, "y": 6 },
+          { "piece": "scroll-pawn",   "x": 5, "y": 6 }
         ],
         "dialogue": {
           "entry": "start",
@@ -519,7 +520,7 @@
             { "id": "combat", "outcome": "combat" }
           ]
         },
-        "rewards": { "currency": 10 }
+        "rewards": { "currency": 10, "powerChoices": ["power-persistence", "power-never-ending-journey", "power-create-life"] }
       }
     ]
   },
@@ -542,11 +543,12 @@
         "enemyId": "conflict-warlord",
         "fixed": true,
         "enemyLayout": [
-          { "piece": "berserker", "x": 4, "y": 7 },
-          { "piece": "cavalry",   "x": 2, "y": 7 },
-          { "piece": "cavalry",   "x": 6, "y": 7 },
-          { "piece": "barbarian", "x": 1, "y": 6 },
-          { "piece": "barbarian", "x": 7, "y": 6 }
+          { "piece": "conflict-king", "x": 0, "y": 7 },
+          { "piece": "berserker",     "x": 4, "y": 7 },
+          { "piece": "cavalry",       "x": 2, "y": 7 },
+          { "piece": "cavalry",       "x": 6, "y": 7 },
+          { "piece": "barbarian",     "x": 1, "y": 6 },
+          { "piece": "barbarian",     "x": 7, "y": 6 }
         ],
         "dialogue": {
           "entry": "start",

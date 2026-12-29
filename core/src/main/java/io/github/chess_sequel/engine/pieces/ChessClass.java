@@ -5,7 +5,9 @@ public enum ChessClass {
     GOBLIN("goblin"),
     STRATEGY("strategy"),
     CONFLICT("conflict"),
-    LOSS("loss");
+    LOSS("loss"),
+    LOWER("lower"),
+    UPPER("upper");
 
     private final String type;
 

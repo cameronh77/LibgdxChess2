@@ -1,20 +1,28 @@
 package io.github.chess_sequel.engine.roster;
 
-import java.util.List;
+import io.github.chess_sequel.engine.pieces.Faction;
+import io.github.chess_sequel.engine.pieces.Piece;
 
-/**
- * Defines a playable king archetype: its display name, icon texture path, and the list of
- * selectable {@link TeamPreset}s that the player can choose from on the character select screen.
- */
+import java.util.function.Supplier;
+
+/** Defines a playable king archetype: display name, icon, faction, flavour description, and king piece factory. */
 public class KingDef {
 
     public final String displayName;
     public final String iconPath;
-    public final List<TeamPreset> presets;
+    public final Faction faction;
+    public final String description;
+    private final Supplier<Piece> kingFactory;
 
-    public KingDef(String displayName, String iconPath, List<TeamPreset> presets) {
+    public KingDef(String displayName, String iconPath, Faction faction, String description, Supplier<Piece> kingFactory) {
         this.displayName = displayName;
         this.iconPath = iconPath;
-        this.presets = presets;
+        this.faction = faction;
+        this.description = description;
+        this.kingFactory = kingFactory;
+    }
+
+    public Piece buildKing() {
+        return kingFactory.get();
     }
 }

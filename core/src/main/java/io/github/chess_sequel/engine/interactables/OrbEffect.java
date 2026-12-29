@@ -30,7 +30,7 @@ public class OrbEffect implements ShopEffect {
         List<ShopEffect> offers = KingPowerFactory.generateOrbOffers(
             orbType,
             player.getKing(),
-            player.getPlayerClass(),
+            player.getPlayerFaction(),
             gameRun.getCurrentMap()
         );
         gameRun.setPendingPowerOffer(offers);

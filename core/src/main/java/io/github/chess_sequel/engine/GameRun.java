@@ -1,8 +1,11 @@
 package io.github.chess_sequel.engine;
 
+import io.github.chess_sequel.engine.hub.BuilderTask;
 import io.github.chess_sequel.engine.interactables.BombItem;
+import io.github.chess_sequel.engine.interactables.BuilderNpc;
 import io.github.chess_sequel.engine.interactables.LevelPortal;
 import io.github.chess_sequel.engine.interactables.NPCPiece;
+import io.github.chess_sequel.engine.interactables.QuestFriendlyNpc;
 import io.github.chess_sequel.engine.interactables.RoomDoor;
 import io.github.chess_sequel.engine.interactables.ShopEffect;
 import io.github.chess_sequel.engine.interactables.ShopItem;
@@ -31,6 +34,7 @@ import io.github.chess_sequel.engine.interactables.Throne;
 import io.github.chess_sequel.engine.jsonTypes.NpcQuestDef;
 import io.github.chess_sequel.engine.jsonTypes.QuestCondition;
 import io.github.chess_sequel.engine.jsonTypes.QuestStep;
+import io.github.chess_sequel.engine.roster.PieceRegistry;
 import io.github.chess_sequel.engine.save.PersistentData;
 import io.github.chess_sequel.engine.save.NpcQuestState;
 import io.github.chess_sequel.engine.save.SaveManager;
@@ -42,6 +46,7 @@ import io.github.chess_sequel.engine.section.SectionLayoutGenerator;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Stack;
 
 /**
@@ -50,6 +55,12 @@ import java.util.Stack;
  * always at the top of {@code gameBoards}.
  */
 public class GameRun {
+
+    /** Defines which section's boss drops a portal to which next section. */
+    private static final Map<String, String> SECTION_CHAIN = new HashMap<String, String>() {{
+        put("strategy", "conflict");
+        put("conflict", "loss");
+    }};
 
     private Stack<Board> gameBoards = new Stack<>();
     private Stack<String> mapStack = new Stack<>();
@@ -63,6 +74,7 @@ public class GameRun {
     private GameState gameState = GameState.NEUTRAL;
     private SectionLayout activeSectionLayout;
     private HubLayout hubLayout;
+    private String pendingSectionId;
     private PersistentData persistentData;
     private Rewards pendingRewards = null;
     private Rewards pendingDisplayReward = null;
@@ -70,6 +82,8 @@ public class GameRun {
     private List<ShopEffect> pendingPowerOffer = null;
     private ShopItem pendingShopItem = null;
     private BombItem pendingBomb = null;
+
+    private String pendingQuestNpcId;
 
     private Dialogue activeDialogue;
     private DialogueNode currentNode;
@@ -104,10 +118,14 @@ public class GameRun {
                 mapBoard.addLocation(new LevelPortal(rewards.portals.get(p), this, rewards.portalLocations.get(p).x, rewards.portalLocations.get(p).y));
             }
         }
-        if(rewards.currency != null){
-            player.incrementCurrency(rewards.currency);
-        }
         King king = player.getKing();
+        if(rewards.currency != null){
+            int gold = rewards.currency;
+            if (king != null) {
+                for (PreKingPower power : king.getPreGamePowers()) gold = power.modifyVictoryGold(gold);
+            }
+            player.incrementCurrency(gold);
+        }
         if (king != null) {
             for (PreKingPower power : king.getPreGamePowers()) {
                 power.onVictory(player);
@@ -116,7 +134,7 @@ public class GameRun {
         if (rewards.items != null) {
             for (String ref : rewards.items) {
                 io.github.chess_sequel.engine.interactables.ConsumableItemEffect e =
-                    io.github.chess_sequel.engine.pieces.factories.ShopFactory.consumableEffectFromRef(ref);
+                    io.github.chess_sequel.engine.pieces.factories.ConsumableFactory.create(ref);
                 if (e != null) e.apply(player);
             }
         }
@@ -267,7 +285,10 @@ public class GameRun {
         io.github.chess_sequel.engine.pieces.Piece tileKing = current.getTiles().get(rx).get(ry).getPiece();
         System.out.println("[POPBOARD] king restored to (" + rx + "," + ry + ") on " + current.getClass().getSimpleName() + ", tile.piece=" + (tileKing == null ? "NULL" : tileKing.getName()) + " whiteToMove=" + current.getWhiteToMove());
         if (current instanceof io.github.chess_sequel.engine.location.board.MapBoard) {
-            ((io.github.chess_sequel.engine.location.board.MapBoard) current).cleanupDefeatedNpcs();
+            io.github.chess_sequel.engine.location.board.MapBoard mapBoard =
+                    (io.github.chess_sequel.engine.location.board.MapBoard) current;
+            mapBoard.cleanupDefeatedNpcs();
+            maybeSpawnBossPortal(mapBoard);
         }
         gameState = GameState.BOARD_STATE_CHANGED;
     }
@@ -330,6 +351,54 @@ public class GameRun {
         this.dialogueNPC = npc;
         enterNode(findNode(dialogue, entryNodeId));
         setGameState(GameState.BOARD_STATE_CHANGED);
+    }
+
+    /** Starts dialogue for a friendly hub NPC (no combat or removal outcomes). */
+    public void startHubDialogue(Dialogue dialogue, String entryNodeId) {
+        this.activeDialogue = dialogue;
+        this.dialogueNPC = null;
+        enterNode(findNode(dialogue, entryNodeId));
+        setGameState(GameState.BOARD_STATE_CHANGED);
+    }
+
+    /**
+     * Starts quest dialogue for a hub-resident quest NPC. Shows the appropriate
+     * pending or ready dialogue for the current step, then calls resolveQuestDialogue
+     * when the conversation ends to claim rewards and advance the step.
+     */
+    public void startQuestHubDialogue(String npcId) {
+        NpcQuestDef def = jsonLoader.getQuestDef(npcId);
+        if (def == null) return;
+        int stepIdx = persistentData.getNpcStep(npcId);
+        // Only show hub-located dialogue
+        if (stepIdx < def.steps.size() && !"hub".equals(def.steps.get(stepIdx).location)) {
+            startHubDialogue(makeSimpleDialogue("Find me when you need me."), "root");
+            return;
+        }
+        Dialogue d = getQuestDialogue(npcId);
+        if (d == null) {
+            startHubDialogue(makeSimpleDialogue("You know where to find me."), "root");
+            return;
+        }
+        pendingQuestNpcId = npcId;
+        this.activeDialogue = d;
+        this.dialogueNPC = null;
+        enterNode(findNode(d, d.entry));
+        setGameState(GameState.BOARD_STATE_CHANGED);
+    }
+
+    public int getNpcStep(String npcId) { return persistentData.getNpcStep(npcId); }
+
+    private Dialogue makeSimpleDialogue(String line) {
+        Dialogue d = new Dialogue();
+        d.entry = "root";
+        DialogueNode root = new DialogueNode();
+        root.id = "root";
+        root.lines = new ArrayList<>();
+        root.lines.add(line);
+        d.nodes = new ArrayList<>();
+        d.nodes.add(root);
+        return d;
     }
 
     public boolean isDialogueActive() {
@@ -399,9 +468,18 @@ public class GameRun {
             dialogueNPC.setEntryNode(node.setEntry);
         }
         NPCPiece npc = dialogueNPC;
+        Runnable onResolve = node.onResolve;
+        String questId = pendingQuestNpcId;
         activeDialogue = null;
         currentNode = null;
         dialogueNPC = null;
+        pendingQuestNpcId = null;
+
+        if (onResolve != null) onResolve.run();
+
+        // Advance quest step for hub quest NPCs and section NPCs with a quest ID
+        if (questId != null) resolveQuestDialogue(questId);
+        if (npc != null && npc.getNpcId() != null) resolveQuestDialogue(npc.getNpcId());
 
         if ("combat".equals(node.outcome) && npc != null) {
             npc.startCombat();
@@ -507,6 +585,12 @@ public class GameRun {
 
         if ("throne".equals(room.id)) {
             board.addLocation(new Throne(this, 4, 4));
+            board.addLocation(new BuilderNpc(this, 6, 4, makeBuilderTasks()));
+        }
+
+        if ("main".equals(room.id)) {
+            board.addLocation(new QuestFriendlyNpc(this, 5, 3,
+                    "pieces/goblin/white-goblin.png", "library-keeper"));
         }
 
         return board;
@@ -532,8 +616,21 @@ public class GameRun {
     // Section navigation
     // -------------------------------------------------------------------------
 
+    /** Stores the target section and triggers the army assembly screen before the run starts. */
+    public void openArmyAssembly(String sectionId) {
+        this.pendingSectionId = sectionId;
+        setGameState(GameState.ARMY_ASSEMBLY);
+    }
+
+    public String getPendingSectionId() { return pendingSectionId; }
+
     /** Generates a new section layout and pushes the spawn room as the active board. */
     public void enterSection(String sectionId) {
+        if (hubLayout != null) {
+            HubRoom hubRoom = hubLayout.currentRoom;
+            hubRoom.kingExitCol = player.getLeadPiece().getCol();
+            hubRoom.kingExitRow = player.getLeadPiece().getRow();
+        }
         SectionConfig config = jsonLoader.getSectionConfig(sectionId);
         activeSectionLayout = SectionLayoutGenerator.generate(config);
         RoomNode spawn = activeSectionLayout.spawnRoom;
@@ -678,13 +775,29 @@ public class GameRun {
             case "defeat":
                 if (!persistentData.defeatedEnemies.contains(target))
                     persistentData.defeatedEnemies.add(target);
+                // Defeating a faction boss unlocks all of that faction's recruitable pieces
+                if ("strategy-commander".equals(target)) unlockFactionPieces("strategy");
+                else if ("conflict-warlord".equals(target)) unlockFactionPieces("conflict");
+                else if ("loss-sovereign".equals(target)) unlockFactionPieces("loss");
                 break;
             case "goTo":
                 if (!persistentData.visitedLocations.contains(target))
                     persistentData.visitedLocations.add(target);
                 break;
+            case "talkTo":
+                if (!persistentData.visitedLocations.contains("talkTo:" + target))
+                    persistentData.visitedLocations.add("talkTo:" + target);
+                break;
         }
         SaveManager.save(persistentData);
+    }
+
+    private void unlockFactionPieces(String faction) {
+        for (PieceRegistry.Entry e : PieceRegistry.all()) {
+            if (e.faction.equals(faction) && !persistentData.recruitedPieceIds.contains(e.id)) {
+                persistentData.recruitedPieceIds.add(e.id);
+            }
+        }
     }
 
     /** Returns true if the given quest condition is currently satisfied. */
@@ -694,9 +807,53 @@ public class GameRun {
             case "clearSection": return persistentData.hasClearedSection(cond.target);
             case "defeat":       return persistentData.hasDefeated(cond.target);
             case "goTo":         return persistentData.hasVisited(cond.target);
-            // talkTo and giveItem are triggered actively in dialogue — treat as met when checked here
+            case "talkTo":       return persistentData.hasVisited("talkTo:" + cond.target);
             default: return false;
         }
+    }
+
+    /** Called when the player's king is captured in combat. Abandons the section and returns to the hub. */
+    public void onPlayerKingCaptured() {
+        if (activeSectionLayout != null) onRunCompleted();
+        activeSectionLayout = null;
+        enterHub();
+    }
+
+    /**
+     * Called each time the player completes a run (returns to hub from a section).
+     * Advances the active Builder task, completing it if the counter reaches zero.
+     */
+    public void onRunCompleted() {
+        persistentData.runsCompleted++;
+        if (persistentData.activeBuilderTaskId != null) {
+            persistentData.builderTaskRunsRemaining--;
+            if (persistentData.builderTaskRunsRemaining <= 0) {
+                completeBuilderTask(persistentData.activeBuilderTaskId);
+                persistentData.activeBuilderTaskId = null;
+                persistentData.builderTaskRunsRemaining = 0;
+            }
+        }
+        SaveManager.save(persistentData);
+    }
+
+    private void completeBuilderTask(String taskId) {
+        persistentData.unlocks.add("built-" + taskId);
+        for (BuilderTask task : makeBuilderTasks()) {
+            if (task.id.equals(taskId)) {
+                task.onComplete.accept(this);
+                break;
+            }
+        }
+    }
+
+    /** Defines all Builder tasks. Add new tasks here as hub content grows. */
+    private java.util.List<BuilderTask> makeBuilderTasks() {
+        return new ArrayList<>();
+    }
+
+    /** Persists the current PersistentData to disk. Called by NPCs after modifying it. */
+    public void saveProgress() {
+        SaveManager.save(persistentData);
     }
 
     /**
@@ -712,12 +869,6 @@ public class GameRun {
         if (state.step >= def.steps.size()) return null;
 
         QuestStep step = def.steps.get(state.step);
-
-        // talkTo condition: talking to this NPC IS the trigger — mark it met now
-        if ("talkTo".equals(step.condition.type) && npcId.equals(step.condition.target)) {
-            flagConditionMet("talkTo", npcId);
-        }
-
         boolean conditionMet = isConditionMet(step.condition);
         if (conditionMet && !state.rewardClaimed && step.readyDialogue != null) {
             return step.readyDialogue;
@@ -798,6 +949,54 @@ public class GameRun {
             case SOUTH: return 0;
             default:    return mapY / 2;
         }
+    }
+
+    /**
+     * Called after every combat return. If we're back in the boss room of the active
+     * section, all enemies are cleared, and the portal hasn't been placed yet, spawns
+     * a portal to the next section and flags this section as cleared.
+     */
+    private void maybeSpawnBossPortal(io.github.chess_sequel.engine.location.board.MapBoard board) {
+        if (activeSectionLayout == null) return;
+        if (activeSectionLayout.currentRoom != activeSectionLayout.bossRoom) return;
+        if (activeSectionLayout.bossPortalSpawned) return;
+        if (!SECTION_CHAIN.containsKey(activeSectionLayout.sectionId)) return;
+
+        // Check no hostile NPCs remain in this room
+        for (io.github.chess_sequel.engine.interactables.Interactable loc : board.getLocations()) {
+            if (loc instanceof io.github.chess_sequel.engine.interactables.NPCPiece) {
+                if (!((io.github.chess_sequel.engine.interactables.NPCPiece) loc).getBotPlayer().getDefeated()) return;
+            }
+        }
+
+        flagConditionMet("clearSection", activeSectionLayout.sectionId);
+        activeSectionLayout.bossPortalSpawned = true;
+
+        String nextSection = SECTION_CHAIN.get(activeSectionLayout.sectionId);
+        int[] pos = findFreeTile(board, activeSectionLayout.bossRoom.mapX, activeSectionLayout.bossRoom.mapY);
+        if (pos != null) {
+            board.addLocation(new io.github.chess_sequel.engine.interactables.SectionPortal(this, pos[0], pos[1], nextSection));
+        }
+    }
+
+    /** Returns the col/row of a free tile in the room, avoiding the king's current position. */
+    private int[] findFreeTile(io.github.chess_sequel.engine.location.board.MapBoard board, int mapX, int mapY) {
+        int kingCol = player.getLeadPieceX();
+        int kingRow = player.getLeadPieceY();
+        int cx = mapX / 2, cy = mapY / 2;
+        int[][] candidates = {
+            {cx, cy}, {cx, cy + 1}, {cx, cy - 1}, {cx + 1, cy}, {cx - 1, cy},
+            {cx + 1, cy + 1}, {cx - 1, cy + 1}, {cx + 1, cy - 1}, {cx - 1, cy - 1}
+        };
+        for (int[] pos : candidates) {
+            int c = pos[0], r = pos[1];
+            if (c < 0 || r < 0 || c >= mapX || r >= mapY) continue;
+            if (c == kingCol && r == kingRow) continue;
+            if (board.getTiles().get(c).get(r).getPiece() != null) continue;
+            if (board.getTiles().get(c).get(r).getInteractable() != null) continue;
+            return pos;
+        }
+        return null;
     }
 
 }

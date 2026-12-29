@@ -1,4 +1,4 @@
-package io.github.chess_sequel.engine.pieces.war.strategy;
+package io.github.chess_sequel.engine.pieces.war.strategy.oldstrategy;
 
 import io.github.chess_sequel.engine.auras.TelegraphAura;
 import io.github.chess_sequel.engine.location.board.AlterLayoutBoard;

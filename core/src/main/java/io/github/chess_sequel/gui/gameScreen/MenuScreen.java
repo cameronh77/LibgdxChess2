@@ -58,12 +58,13 @@ public class MenuScreen implements Screen {
 
     private Player buildPlayer() {
         PersistentData data = SaveManager.load();
-        int kingIdx   = Math.max(0, Math.min(data.selectedKingIndex,  KingRoster.KINGS.size() - 1));
-        KingDef def   = KingRoster.KINGS.get(kingIdx);
-        int presetIdx = Math.max(0, Math.min(data.selectedPresetIndex, def.presets.size() - 1));
-        List<Piece> pieces = def.presets.get(presetIdx).build();
+        int kingIdx = Math.max(0, Math.min(data.selectedKingIndex, KingRoster.KINGS.size() - 1));
+        KingDef def = KingRoster.KINGS.get(kingIdx);
+        List<Piece> pieces = new java.util.ArrayList<>();
+        pieces.add(def.buildKing());
         Player player = new Player();
         player.setTeam(pieces);
+        player.setPlayerFaction(def.faction);
         return player;
     }
 

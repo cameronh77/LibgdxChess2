@@ -4,7 +4,7 @@ import io.github.chess_sequel.engine.auras.TrapAura;
 import io.github.chess_sequel.engine.location.board.Board;
 import io.github.chess_sequel.engine.location.board.MatchBoard;
 import io.github.chess_sequel.engine.pieces.Piece;
-import io.github.chess_sequel.engine.pieces.war.strategy.TrapPawn;
+import io.github.chess_sequel.engine.pieces.war.strategy.oldstrategy.TrapPawn;
 
 /**
  * Places a {@link TrapAura} on a diagonal tile without moving the pawn itself.

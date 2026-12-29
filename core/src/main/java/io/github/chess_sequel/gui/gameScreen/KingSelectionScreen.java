@@ -3,9 +3,9 @@ package io.github.chess_sequel.gui.gameScreen;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
@@ -19,15 +19,12 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import io.github.chess_sequel.ProjectName;
-import io.github.chess_sequel.engine.pieces.Piece;
 import io.github.chess_sequel.engine.player.Player;
 import io.github.chess_sequel.engine.roster.KingDef;
 import io.github.chess_sequel.engine.roster.KingRoster;
 import io.github.chess_sequel.engine.save.PersistentData;
 import io.github.chess_sequel.engine.save.SaveManager;
 import io.github.chess_sequel.gui.TextureCache;
-
-import java.util.List;
 
 /**
  * Character selection screen shown before the game begins. Displays the {@link io.github.chess_sequel.engine.roster.KingRoster}
@@ -42,10 +39,8 @@ public class KingSelectionScreen implements Screen {
     private BitmapFont font;
 
     private int selectedKing = 0;
-    private int selectedPreset = 0;
 
     private Table kingListTable;
-    private Table tabBar;
     private PreviewActor previewActor;
 
     public KingSelectionScreen(ProjectName game) {
@@ -55,9 +50,7 @@ public class KingSelectionScreen implements Screen {
     @Override
     public void show() {
         PersistentData saved = SaveManager.load();
-        selectedKing   = Math.max(0, Math.min(saved.selectedKingIndex,  KingRoster.KINGS.size() - 1));
-        KingDef savedDef = KingRoster.KINGS.get(selectedKing);
-        selectedPreset = Math.max(0, Math.min(saved.selectedPresetIndex, savedDef.presets.size() - 1));
+        selectedKing = Math.max(0, Math.min(saved.selectedKingIndex, KingRoster.KINGS.size() - 1));
 
         font = new BitmapFont();
 
@@ -92,10 +85,7 @@ public class KingSelectionScreen implements Screen {
         rightTable.setBackground(game.skin.getDrawable("red"));
         rightTable.pad(10);
 
-        tabBar = new Table();
-        rightTable.add(tabBar).growX().height(56).row();
-
-        previewActor = new PreviewActor();
+        previewActor = new PreviewActor(font);
         rightTable.add(previewActor).grow().row();
 
         TextButton confirmBtn = textBtn("Confirm", Color.WHITE);
@@ -109,7 +99,6 @@ public class KingSelectionScreen implements Screen {
         rootTable.add(rightTable).grow();
 
         refreshKingList();
-        refreshTabBar();
         refreshPreview();
     }
 
@@ -138,9 +127,7 @@ public class KingSelectionScreen implements Screen {
             card.addListener(new ChangeListener() {
                 @Override public void changed(ChangeEvent event, Actor actor) {
                     selectedKing = idx;
-                    selectedPreset = 0;
                     refreshKingList();
-                    refreshTabBar();
                     refreshPreview();
                 }
             });
@@ -150,45 +137,21 @@ public class KingSelectionScreen implements Screen {
         }
     }
 
-    private void refreshTabBar() {
-        tabBar.clear();
-        KingDef def = KingRoster.KINGS.get(selectedKing);
-        Label.LabelStyle labelStyle = new Label.LabelStyle(font, Color.BLACK);
-
-        for (int i = 0; i < def.presets.size(); i++) {
-            final int idx = i;
-            boolean selected = i == selectedPreset;
-
-            TextButton.TextButtonStyle style = new TextButton.TextButtonStyle();
-            style.font = font;
-            style.fontColor = Color.BLACK;
-            style.up = game.skin.getDrawable(selected ? "yellow" : "white");
-
-            TextButton tab = new TextButton(def.presets.get(i).name, style);
-            tab.addListener(new ClickListener() {
-                @Override public void clicked(InputEvent event, float x, float y) {
-                    selectedPreset = idx;
-                    refreshTabBar();
-                    refreshPreview();
-                }
-            });
-            tabBar.add(tab).height(44).minWidth(110).pad(3);
-        }
-    }
-
     private void refreshPreview() {
-        previewActor.setPieces(KingRoster.KINGS.get(selectedKing).presets.get(selectedPreset).build());
+        previewActor.setDescription(KingRoster.KINGS.get(selectedKing).description);
     }
 
     private void confirm() {
         PersistentData data = SaveManager.load();
-        data.selectedKingIndex  = selectedKing;
-        data.selectedPresetIndex = selectedPreset;
+        data.selectedKingIndex = selectedKing;
         SaveManager.save(data);
 
-        List<Piece> pieces = KingRoster.KINGS.get(selectedKing).presets.get(selectedPreset).build();
+        KingDef def = KingRoster.KINGS.get(selectedKing);
+        java.util.List<io.github.chess_sequel.engine.pieces.Piece> pieces = new java.util.ArrayList<>();
+        pieces.add(def.buildKing());
         Player player = new Player();
         player.setTeam(pieces);
+        player.setPlayerFaction(def.faction);
         game.setScreen(new GameScreen(game, player));
     }
 
@@ -217,46 +180,24 @@ public class KingSelectionScreen implements Screen {
 
     private static class PreviewActor extends Actor {
 
-        private List<Piece> pieces;
+        private String description;
+        private final BitmapFont font;
 
-        public void setPieces(List<Piece> pieces) {
-            this.pieces = pieces;
+        PreviewActor(BitmapFont font) {
+            this.font = font;
+        }
+
+        public void setDescription(String description) {
+            this.description = description;
         }
 
         @Override
         public void draw(Batch batch, float parentAlpha) {
-            if (pieces == null || pieces.isEmpty()) return;
-
-            int maxCol = 3, maxRow = 3;
-            for (Piece p : pieces) {
-                if (p.getTrueCol() > maxCol) maxCol = p.getTrueCol();
-                if (p.getTrueRow() > maxRow) maxRow = p.getTrueRow();
-            }
-            int gridCols = maxCol + 1;
-            int gridRows = maxRow + 1;
-
-            // Fill the available space — no artificial cap
-            float tileSize = Math.min(getWidth() / gridCols, getHeight() / gridRows);
-
-            Texture light = TextureCache.get("tiles/caramel-tile.png");
-            Texture dark  = TextureCache.get("tiles/brown-tile.png");
-            for (int c = 0; c < gridCols; c++) {
-                for (int r = 0; r < gridRows; r++) {
-                    batch.draw(
-                        (c + r) % 2 == 0 ? light : dark,
-                        getX() + c * tileSize, getY() + r * tileSize,
-                        tileSize, tileSize
-                    );
-                }
-            }
-
-            for (Piece p : pieces) {
-                batch.draw(
-                    TextureCache.get(p.getFilePath()),
-                    getX() + p.getTrueCol() * tileSize, getY() + p.getTrueRow() * tileSize,
-                    tileSize, tileSize
-                );
-            }
+            if (description == null) return;
+            font.setColor(Color.WHITE);
+            font.draw(batch, description,
+                getX() + 16, getY() + getHeight() - 16,
+                getWidth() - 32, Align.left, true);
         }
     }
 }

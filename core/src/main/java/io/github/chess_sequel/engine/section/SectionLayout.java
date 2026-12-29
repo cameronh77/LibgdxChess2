@@ -6,6 +6,7 @@ public class SectionLayout {
     public RoomNode spawnRoom;
     public RoomNode bossRoom;
     public RoomNode currentRoom;
+    public boolean bossPortalSpawned = false;
 
     public RoomNode getRoomInDirection(Direction dir) {
         int x = currentRoom.gridX;
